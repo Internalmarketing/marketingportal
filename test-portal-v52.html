@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0, viewport-fit=cover">
+  <title>Lova Staff</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ─── GLOBAL RESET ─────────────────────────────────────────── */
+    * { box-sizing: border-box; -webkit-font-smoothing: antialiased; margin: 0; padding: 0; }
+
+    body {
+      background-color: #F5F0E8;
+      background-image:
+        radial-gradient(circle at top left, rgba(255,255,255,0.95) 0%, transparent 55%),
+        radial-gradient(circle at bottom right, rgba(234,179,8,0.12) 0%, transparent 55%),
+        radial-gradient(rgba(0,0,0,0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 20px 20px;
+      font-family: 'Inter', -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ─── AMBIENT ORB ─────────────────────────────────────────── */
+    .ambient-orb {
+      position: fixed; top: 10%; left: 50%; transform: translateX(-50%);
+      width: 380px; height: 380px; pointer-events: none; z-index: 0;
+      background: radial-gradient(circle, rgba(234,179,8,0.13) 0%, rgba(234,179,8,0) 70%);
+      filter: blur(32px);
+      animation: breathe 8s ease-in-out infinite alternate;
+    }
+    @keyframes breathe {
+      0%   { transform: translateX(-60%) translateY(0) scale(1); }
+      100% { transform: translateX(-40%) translateY(28px) scale(1.1); }
+    }
+
+    /* ─── SCREEN SYSTEM ───────────────────────────────────────── */
+    .screen { display: none; position: relative; z-index: 1; }
+    .screen.active { display: block; }
+
+    /* screens that are plain white cards (login, scanner, manual, promo-detail) */
+    .screen.plain-card {
+      background: rgba(255,255,255,0.38);
+      backdrop-filter: blur(40px) saturate(160%);
+      -webkit-backdrop-filter: blur(40px) saturate(160%);
+      border: 1px solid rgba(255,255,255,0.45);
+      border-top: 1.5px solid rgba(255,255,255,1);
+      border-left: 1.5px solid rgba(255,255,255,0.8);
+      box-shadow: 0 24px 48px -12px rgba(0,0,0,0.08), inset 0 4px 24px rgba(255,255,255,0.5);
+      border-radius: 32px;
+      padding: 28px 24px;
+      max-width: 440px;
+      margin: 24px auto;
+    }
+
+    /* full-page screens (dash, order portal, generator) wrap their own layout */
+    .screen.full-page { min-height: 100vh; padding: 0; }
+
+    /* ─── GLASS CARD COMPONENT ───────────────────────────────── */
+    .glass-card {
+      background: rgba(255,255,255,0.38);
+      backdrop-filter: blur(40px) saturate(160%);
+      -webkit-backdrop-filter: blur(40px) saturate(160%);
+      border: 1px solid rgba(255,255,255,0.45);
+      border-top: 1.5px solid rgba(255,255,255,1);
+      border-left: 1.5px solid rgba(255,255,255,0.8);
+      box-shadow: 0 24px 48px -12px rgba(0,0,0,0.08), inset 0 4px 24px rgba(255,255,255,0.5), inset 0 1px 1px rgba(255,255,255,0.9);
+      border-radius: 28px;
+      padding: 22px 20px;
+      margin-bottom: 16px;
+      animation: fadeUp 0.5s cubic-bezier(0.25,0.8,0.25,1) forwards;
+    }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+
+    .page-wrap { max-width: 440px; margin: 0 auto; padding: 20px 16px 80px; position: relative; z-index: 1; }
+
+    /* ─── TYPOGRAPHY ─────────────────────────────────────────── */
+    .lova-title  { color: #1D1D1F; font-weight: 800; font-size: 28px; text-align: center; letter-spacing: -0.5px; }
+    .lova-sub    { color: #86868B; font-size: 12px; text-align: center; margin-bottom: 24px; font-weight: 500; letter-spacing: .5px; }
+    .card-title  { font-size: 16px; font-weight: 700; color: #1D1D1F; margin-bottom: 18px; letter-spacing: -0.2px; }
+    .section-lbl { font-size: 10px; text-transform: uppercase; font-weight: 700; color: #86868B; display: block; margin-bottom: 7px; letter-spacing: 1px; }
+
+    /* ─── INPUTS ─────────────────────────────────────────────── */
+    .glass-input {
+      width: 100%; height: 52px; font-size: 16px; font-family: inherit;
+      background: rgba(255,255,255,0.6);
+      border: 1.5px solid rgba(255,255,255,0.85);
+      border-radius: 16px; padding: 0 16px; outline: none; color: #1D1D1F;
+      margin-bottom: 16px;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.035), 0 2px 8px rgba(255,255,255,0.6);
+      transition: border-color .2s, box-shadow .2s; -webkit-appearance: none;
+    }
+    .glass-input:focus {
+      border-color: #EAB308;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.035), 0 0 0 3px rgba(234,179,8,0.18);
+      background: rgba(255,255,255,0.82);
+    }
+    .glass-select { -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2386868B' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px !important; }
+    textarea.glass-input { height: auto; padding: 14px 16px; resize: none; }
+
+    /* PIN input */
+    .pin-input {
+      font-size: 28px; letter-spacing: 16px; text-align: center;
+      width: 100%; padding: 16px; margin-bottom: 22px;
+      background: rgba(255,255,255,0.6); border: 1.5px solid rgba(255,255,255,0.85);
+      border-radius: 18px; color: #1D1D1F; outline: none;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.03);
+      transition: border-color .2s; font-family: inherit;
+    }
+    .pin-input:focus { border-color: #EAB308; box-shadow: inset 0 2px 8px rgba(0,0,0,0.03), 0 0 0 3px rgba(234,179,8,0.18); }
+
+    /* ─── BUTTONS ─────────────────────────────────────────────── */
+    .btn-primary {
+      width: 100%; padding: 17px; border: none; border-radius: 18px; cursor: pointer;
+      font-family: inherit; font-size: 17px; font-weight: 800; color: #fff;
+      background: linear-gradient(135deg, #EAB308, #CA9A05);
+      box-shadow: 0 8px 24px rgba(234,179,8,0.38);
+      transition: transform .15s, box-shadow .15s; letter-spacing: -0.2px;
+    }
+    .btn-primary:hover  { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(234,179,8,0.48); }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-primary:disabled { opacity:.4; cursor:not-allowed; transform:none; box-shadow:none; }
+
+    .btn-secondary {
+      width: 100%; padding: 15px; border-radius: 16px; cursor: pointer; margin-top: 12px;
+      font-family: inherit; font-size: 15px; font-weight: 700; color: #1D1D1F;
+      background: rgba(255,255,255,0.6); border: 1.5px solid rgba(255,255,255,0.9);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04); transition: all .18s;
+    }
+    .btn-secondary:hover { background: rgba(255,255,255,0.85); transform: translateY(-1px); }
+    .btn-secondary:active { transform: scale(0.97); }
+
+    .btn-small {
+      padding: 8px 16px; border-radius: 12px; font-size: 12px; font-weight: 700;
+      font-family: inherit; cursor: pointer; border: 1.5px solid rgba(255,255,255,0.9);
+      background: rgba(255,255,255,0.6); color: #1D1D1F; transition: all .15s;
+    }
+    .btn-small:hover { background: #fff; }
+    .btn-small.yellow { background: linear-gradient(135deg,#EAB308,#CA9A05); color:#fff; border-color:transparent; box-shadow:0 4px 14px rgba(234,179,8,0.3); }
+    .btn-small.danger { color: #c92a2a; border-color: rgba(255,59,48,0.25); }
+    .btn-small.danger:hover { background: rgba(255,59,48,0.08); }
+
+    /* ─── DASH HEADER ────────────────────────────────────────── */
+    .dash-header {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      padding: 20px 20px 0; max-width: 440px; margin: 0 auto;
+      position: relative; z-index: 1;
+    }
+    .dash-name   { font-weight: 800; color: #1D1D1F; font-size: 15px; text-transform: uppercase; letter-spacing: .3px; }
+    .dash-branch { font-size: 11px; color: #86868B; font-weight: 500; margin-top: 2px; }
+    .dash-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+    .dash-link { font-size: 11px; color: #86868B; font-weight: 600; text-decoration: none; cursor: pointer; letter-spacing:.3px; }
+    .dash-link:hover { color: #EAB308; }
+
+    /* ─── MODE TABS ──────────────────────────────────────────── */
+    .mode-tabs {
+      display: flex; background: rgba(255,255,255,0.3);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-radius: 14px; padding: 4px; gap: 4px; margin-bottom: 16px;
+      border: 1px solid rgba(255,255,255,0.5);
+    }
+    .mode-tab {
+      flex: 1; padding: 11px 6px; border: none; border-radius: 10px;
+      background: transparent; font-weight: 700; font-size: 13px;
+      color: #86868B; cursor: pointer; transition: all .2s; font-family: inherit;
+    }
+    .mode-tab.active { background: #EAB308; color: #fff; box-shadow: 0 4px 14px rgba(234,179,8,0.35); }
+
+    /* ─── SESSION BADGE ──────────────────────────────────────── */
+    .session-badge {
+      background: rgba(234,179,8,0.1); border: 1px solid rgba(234,179,8,0.25);
+      border-radius: 16px; padding: 14px 16px; margin-bottom: 16px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .session-badge .count { font-size: 30px; font-weight: 800; color: #92610a; }
+    .session-badge .label { font-size: 11px; color: #86868B; font-weight: 600; }
+
+    /* ─── DASH BLOCKS ────────────────────────────────────────── */
+    .dash-block {
+      border-radius: 18px; padding: 22px 20px; text-align: center;
+      margin-bottom: 12px; cursor: pointer; font-weight: 800; font-size: 16px;
+      transition: transform .12s, box-shadow .12s; letter-spacing: -0.2px;
+    }
+    .dash-block:active { transform: scale(.97); }
+    .dash-block.gold {
+      background: linear-gradient(135deg, rgba(234,179,8,0.15), rgba(234,179,8,0.08));
+      border: 1.5px solid rgba(234,179,8,0.3); color: #92610a;
+    }
+    .dash-block.dark {
+      background: rgba(29,29,31,0.88); border: 1.5px solid rgba(29,29,31,0.9); color: #fff;
+    }
+    .dash-block.light {
+      background: rgba(255,255,255,0.55); border: 1.5px solid rgba(255,255,255,0.85); color: #1D1D1F;
+    }
+    .dash-block .dash-icon { font-size: 24px; margin-bottom: 7px; }
+
+    /* ─── LEADERBOARD ─────────────────────────────────────────── */
+    .lb-header { font-size: 11px; font-weight: 800; text-transform: uppercase; color: #86868B; letter-spacing: 1px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .lb-header::after { content:''; flex:1; height:1px; background:rgba(0,0,0,0.07); }
+    .lb-card { background: rgba(255,255,255,0.5); border: 1px solid rgba(255,255,255,0.8); border-radius: 16px; margin-bottom: 10px; overflow: hidden; cursor: pointer; transition: all .2s; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
+    .lb-card:hover { box-shadow: 0 6px 16px rgba(0,0,0,0.06); transform: translateY(-1px); }
+    .lb-card-hd { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; }
+    .lb-brand-name  { font-size: 15px; font-weight: 900; color: #1D1D1F; }
+    .lb-brand-total { font-size: 13px; font-weight: 800; color: #92610a; background: rgba(234,179,8,0.12); padding: 4px 12px; border-radius: 20px; }
+    .lb-card-body { padding: 0 18px; max-height: 0; overflow: hidden; transition: max-height .3s; }
+    .lb-card.expanded .lb-card-body { padding: 8px 18px 16px; max-height: 500px; }
+    .lb-branch-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px dashed rgba(0,0,0,0.06); }
+    .lb-branch-row:last-child { border: none; }
+    .lb-branch-name { font-size: 12px; font-weight: 600; color: #3a3a3c; }
+    .lb-branch-score { font-size: 12px; font-weight: 800; color: #1D1D1F; }
+    .btn-refresh { width:100%; background:rgba(255,255,255,0.5); border:1.5px solid rgba(255,255,255,0.8); color:#86868B; font-size:12px; font-weight:700; padding:12px; border-radius:14px; margin-top:10px; cursor:pointer; font-family:inherit; transition:all .15s; }
+    .btn-refresh:hover { background:#fff; color: #EAB308; border-color: #EAB308; }
+
+    /* ─── PROMO RECORD FORM ───────────────────────────────────── */
+    .branch-warn { background: rgba(255,59,48,0.07); border: 1px solid rgba(255,59,48,0.2); color: #c92a2a; font-size: 12px; padding: 10px 14px; border-radius: 12px; margin-bottom: 14px; font-weight: 500; }
+    .optional-link { font-size: 13px; color: #86868B; text-decoration: none; cursor: pointer; display: inline-block; margin-bottom: 8px; font-weight: 500; transition: color .15s; }
+    .optional-link:hover { color: #EAB308; }
+    .keep-row { display: flex; align-items: center; justify-content: center; margin: -6px 0 14px; font-size: 12px; color: #6b7280; gap: 6px; }
+    .keep-row input { accent-color: #EAB308; }
+    .status-saved { background: rgba(52,199,89,0.1); border: 1px solid rgba(52,199,89,0.25); color: #1a7a3a; font-size: 14px; font-weight: 700; padding: 12px; border-radius: 14px; text-align: center; margin-top: 12px; }
+    .history-header { font-size: 10px; text-transform: uppercase; font-weight: 700; color: #9ca3af; margin-top: 22px; margin-bottom: 8px; border-bottom: 1px solid rgba(0,0,0,0.06); padding-bottom: 5px; letter-spacing: .5px; }
+    .history-item { font-size: 12px; color: #4b5563; padding: 7px 0; border-bottom: 1px solid rgba(0,0,0,0.04); display: flex; justify-content: space-between; align-items: center; }
+    .history-time   { color: #9ca3af; margin-right: 6px; }
+    .history-promo  { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+    .history-receipt{ color: #9ca3af; font-size: 11px; }
+
+    /* ─── SCANNER ─────────────────────────────────────────────── */
+    #videoContainer { position:relative; width:100%; border-radius:20px; overflow:hidden; background:#000; }
+    #video { width:100%; display:block; }
+    #canvas { display:none; }
+    .corner { position:absolute; width:36px; height:36px; border-color:#EAB308; border-style:solid; }
+    .corner-tl { top:18%; left:12%; border-width:4px 0 0 4px; border-radius:4px 0 0 0; }
+    .corner-tr { top:18%; right:12%; border-width:4px 4px 0 0; border-radius:0 4px 0 0; }
+    .corner-bl { bottom:18%; left:12%; border-width:0 0 4px 4px; border-radius:0 0 0 4px; }
+    .corner-br { bottom:18%; right:12%; border-width:0 4px 4px 0; border-radius:0 0 4px 0; }
+    .dim-overlay { position:absolute; inset:0; background:rgba(0,0,0,.32); pointer-events:none; mask-image:radial-gradient(ellipse 76% 64% at 50% 50%,transparent 99%,black 100%); -webkit-mask-image:radial-gradient(ellipse 76% 64% at 50% 50%,transparent 99%,black 100%); }
+    #scanStatus { text-align:center; margin-top:12px; color:#86868B; font-size:13px; min-height:28px; font-weight:500; }
+    .code-input { font-size:20px; letter-spacing:4px; text-align:center; width:100%; padding:16px; margin-bottom:12px; background:rgba(255,255,255,0.6); border:1.5px solid rgba(255,255,255,0.85); border-radius:16px; color:#1D1D1F; font-family:monospace; text-transform:uppercase; outline:none; transition:border-color .2s; }
+    .code-input:focus { border-color:#EAB308; }
+    .lookup-hint { font-size:12px; color:#9ca3af; text-align:center; margin-bottom:18px; }
+
+    /* ─── POPUP OVERLAYS ──────────────────────────────────────── */
+    .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:1000; align-items:flex-end; justify-content:center; }
+    .overlay.center { align-items:center; }
+    .overlay.show { display:flex; }
+    .overlay-sheet {
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+      border-radius: 28px 28px 0 0; padding: 28px 24px 44px;
+      width: 100%; max-width: 480px; animation: slideUp .3s ease;
+    }
+    .overlay-card {
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+      border-radius: 24px; padding: 28px 24px;
+      width: 88%; max-width: 340px; text-align: center; animation: popIn .2s ease;
+    }
+    @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+    @keyframes popIn   { from{transform:scale(.9);opacity:0} to{transform:scale(1);opacity:1} }
+
+    .popup-tag   { display:inline-block; background:rgba(234,179,8,0.12); color:#92610a; font-size:11px; font-weight:800; letter-spacing:1px; text-transform:uppercase; padding:4px 12px; border-radius:20px; margin-bottom:10px; }
+    .popup-promo { font-size:20px; font-weight:800; color:#1D1D1F; margin-bottom:4px; }
+    .popup-brand { font-size:14px; color:#86868B; margin-bottom:16px; }
+    .popup-divider { height:1px; background:rgba(0,0,0,.07); margin:14px 0; }
+    .popup-row   { display:flex; justify-content:space-between; align-items:center; padding:7px 0; }
+    .popup-label { font-size:13px; color:#9ca3af; }
+    .popup-value { font-size:13px; color:#1D1D1F; font-weight:700; }
+    .popup-code  { background:rgba(234,179,8,0.08); border:1px solid rgba(234,179,8,0.2); border-radius:12px; padding:10px 14px; font-size:12px; color:#92610a; font-family:monospace; text-align:center; margin:12px 0; letter-spacing:1px; }
+    .days-badge  { background:rgba(52,199,89,0.12); color:#1a7a3a; font-size:13px; font-weight:800; padding:4px 12px; border-radius:20px; border:1px solid rgba(52,199,89,0.2); }
+    .days-badge.urgent { background:rgba(255,149,0,0.12); color:#c2410c; border-color:rgba(255,149,0,0.25); }
+
+    .btn-redeem { background:linear-gradient(135deg,#EAB308,#CA9A05); color:#fff; border-radius:16px; padding:17px; font-weight:800; border:none; width:100%; font-size:16px; cursor:pointer; margin-top:8px; box-shadow:0 6px 20px rgba(234,179,8,0.35); font-family:inherit; }
+    .btn-cancel { background:rgba(134,134,139,0.12); color:#3a3a3c; border-radius:14px; padding:13px; font-weight:700; border:1px solid rgba(0,0,0,0.06); width:100%; font-size:15px; cursor:pointer; margin-top:10px; font-family:inherit; }
+    .btn-ok     { background:linear-gradient(135deg,#EAB308,#CA9A05); color:#fff; border-radius:14px; padding:14px; font-weight:700; border:none; width:100%; font-size:15px; cursor:pointer; font-family:inherit; }
+
+    .error-icon   { font-size:40px; margin-bottom:10px; }
+    .error-msg    { font-size:15px; font-weight:700; color:#1D1D1F; margin-bottom:18px; }
+    .success-icon { font-size:50px; margin-bottom:10px; }
+    .success-title{ font-size:20px; font-weight:800; color:#1a7a3a; margin-bottom:4px; }
+    .success-sub  { font-size:13px; color:#86868B; }
+    .summary-total { background:rgba(234,179,8,0.1); border-radius:14px; padding:16px; text-align:center; margin-bottom:18px; }
+    .summary-total .num { font-size:36px; font-weight:800; color:#92610a; }
+    .summary-total .lbl { font-size:11px; color:#86868B; font-weight:600; margin-top:2px; }
+    .summary-item { display:flex; justify-content:space-between; align-items:center; padding:11px 0; border-bottom:1px solid rgba(0,0,0,0.05); }
+    .summary-item:last-child { border:none; }
+    .brand-tag { font-size:11px; color:#92610a; font-weight:700; background:rgba(234,179,8,0.1); padding:2px 8px; border-radius:10px; }
+    #summaryCard { max-height:88vh; overflow-y:auto; }
+
+    /* ─── ORDER PORTAL ────────────────────────────────────────── */
+    .order-history-card { background:rgba(255,255,255,0.55); border:1px solid rgba(255,255,255,0.8); border-radius:14px; padding:16px; margin-bottom:12px; display:flex; flex-direction:column; gap:6px; }
+    .status-badge { font-size:11px; font-weight:800; padding:4px 8px; border-radius:8px; }
+    .badge-pending  { background:rgba(255,149,0,0.12); color:#c2410c; }
+    .badge-active   { background:rgba(234,179,8,0.12); color:#92610a; }
+    .badge-closed   { background:rgba(134,134,139,0.1); color:#6b7280; }
+
+    /* Toggle switch */
+    .toggle-wrap { display:flex; align-items:center; gap:10px; padding-top:4px; }
+    .toggle-slider { width:36px; height:20px; background:#cbd5e1; border-radius:20px; position:relative; transition:.2s; cursor:pointer; }
+    .toggle-knob { width:16px; height:16px; background:#fff; border-radius:50%; position:absolute; top:2px; left:2px; transition:.2s; box-shadow:0 1px 3px rgba(0,0,0,0.2); }
+    .toggle-label { font-size:12px; font-weight:800; color:#94a3b8; letter-spacing:.5px; transition:.2s; }
+
+    /* ─── GENERATOR SCREEN ────────────────────────────────────── */
+    .gen-tabs {
+      display:flex; background:rgba(255,255,255,0.28);
+      backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+      border-radius:16px; padding:4px; gap:3px; margin-bottom:16px;
+      border:1px solid rgba(255,255,255,0.5);
+    }
+    .gen-tab {
+      flex:1; padding:10px 4px; border:none; border-radius:12px;
+      background:transparent; font-weight:700; font-size:11px;
+      color:#86868B; cursor:pointer; transition:all .2s; font-family:inherit;
+      text-align:center; white-space:nowrap; letter-spacing:-.1px;
+    }
+    .gen-tab.active { background:#EAB308; color:#fff; box-shadow:0 4px 12px rgba(234,179,8,0.35); }
+    .gen-tab:not(.active):hover { color:#1D1D1F; background:rgba(255,255,255,0.5); }
+    .gen-panel { display:none; }
+    .gen-panel.active { display:block; }
+
+
+    .qty-stepper { display:flex; }
+    .qty-btn {
+      width:48px; height:52px; font-size:22px; font-weight:700; font-family:inherit;
+      background:rgba(255,255,255,0.55); border:1.5px solid rgba(255,255,255,0.85);
+      color:#1D1D1F; cursor:pointer; flex-shrink:0; transition:background .15s;
+    }
+    .qty-btn:first-child { border-radius:16px 0 0 16px; border-right:none; }
+    .qty-btn:last-child  { border-radius:0 16px 16px 0; border-left:none; }
+    .qty-btn:active { background:rgba(234,179,8,0.12); }
+    .qty-stepper .glass-input { border-radius:0!important; border-left:none!important; border-right:none!important; text-align:center; margin-bottom:0; font-weight:700; flex:1; }
+
+    .gen-stat-row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px; }
+    .gen-stat { background:rgba(255,255,255,0.5); border:1px solid rgba(255,255,255,0.8); border-radius:16px; padding:14px 10px; text-align:center; }
+    .gen-stat-num { font-size:24px; font-weight:800; color:#1D1D1F; }
+    .gen-stat-num.red   { color:#FF3B30; }
+    .gen-stat-num.green { color:#34C759; }
+    .gen-stat-lbl { font-size:9px; text-transform:uppercase; font-weight:700; color:#86868B; letter-spacing:.8px; margin-top:3px; }
+
+    .gen-search-row { display:flex; gap:8px; margin-bottom:14px; }
+    .gen-search-row input  { flex:1; height:46px; font-size:14px; font-family:inherit; background:rgba(255,255,255,0.55); border:1.5px solid rgba(255,255,255,0.8); border-radius:14px; padding:0 14px; outline:none; color:#1D1D1F; }
+    .gen-search-row input:focus { border-color:#EAB308; }
+    .gen-search-row select { width:110px; height:46px; font-size:13px; font-family:inherit; background:rgba(255,255,255,0.55); border:1.5px solid rgba(255,255,255,0.8); border-radius:14px; padding:0 8px; outline:none; color:#1D1D1F; flex-shrink:0; -webkit-appearance:none; }
+
+    .gen-table-wrap { overflow-x:auto; border-radius:16px; border:1px solid rgba(255,255,255,0.6); background:rgba(255,255,255,0.4); }
+    .gen-table { width:100%; border-collapse:collapse; font-size:13px; }
+    .gen-table th { font-size:9px; text-transform:uppercase; font-weight:700; color:#86868B; padding:10px 12px; text-align:left; background:rgba(255,255,255,0.3); border-bottom:1px solid rgba(0,0,0,0.05); white-space:nowrap; letter-spacing:.5px; }
+    .gen-table td { padding:10px 12px; border-bottom:1px solid rgba(0,0,0,0.04); vertical-align:middle; color:#1D1D1F; }
+    .gen-table tr:last-child td { border-bottom:none; }
+    .gen-table tr:hover td { background:rgba(255,255,255,0.3); }
+    .gbadge { font-size:10px; font-weight:800; padding:3px 9px; border-radius:20px; white-space:nowrap; }
+    .gb-active   { background:rgba(52,199,89,0.12); color:#1a7a3a; border:1px solid rgba(52,199,89,0.2); }
+    .gb-redeemed { background:rgba(134,134,139,0.1); color:#6b7280; border:1px solid rgba(134,134,139,0.18); }
+    .gb-voided   { background:rgba(255,59,48,0.08); color:#c92a2a; border:1px solid rgba(255,59,48,0.18); }
+
+
+    .lookup-box { background:rgba(255,255,255,0.35); border:2px dashed rgba(255,255,255,0.7); border-radius:22px; padding:24px 18px; text-align:center; margin-bottom:14px; }
+    .lookup-box p { color:#86868B; font-size:13px; font-weight:500; margin-bottom:14px; }
+    .lookup-row { display:flex; gap:10px; text-align:left; }
+    .lookup-row input { flex:1; height:52px; font-size:16px; font-family:monospace; text-transform:uppercase; letter-spacing:.05em; background:rgba(255,255,255,0.6); border:1.5px solid rgba(255,255,255,0.9); border-radius:16px; padding:0 16px; outline:none; color:#1D1D1F; }
+    .lookup-row input:focus { border-color:#EAB308; }
+    .btn-lookup { height:52px; padding:0 18px; background:linear-gradient(135deg,#1D1D1F,#3a3a3c); color:#fff; font-weight:800; font-size:14px; font-family:inherit; border:none; border-radius:16px; cursor:pointer; white-space:nowrap; flex-shrink:0; box-shadow:0 4px 14px rgba(0,0,0,0.12); }
+
+    .gen-lookup-result { border-radius:18px; padding:18px; margin-top:14px; display:none; }
+    .gen-lookup-result.show { display:block; animation:fadeUp .25s ease; }
+    .glr-valid   { background:rgba(52,199,89,0.08); border:1px solid rgba(52,199,89,0.22); }
+    .glr-invalid { background:rgba(255,59,48,0.07); border:1px solid rgba(255,59,48,0.18); }
+    .glr-field { margin-bottom:10px; }
+    .glr-field small { font-size:10px; text-transform:uppercase; font-weight:700; color:#86868B; display:block; margin-bottom:3px; letter-spacing:.6px; }
+    .glr-field span  { font-size:15px; font-weight:700; color:#1D1D1F; }
+    .btn-do-redeem { width:100%; margin-top:14px; padding:15px; background:linear-gradient(135deg,#34C759,#28a046); color:#fff; font-weight:800; font-size:15px; font-family:inherit; border:none; border-radius:16px; cursor:pointer; box-shadow:0 6px 20px rgba(52,199,89,0.28); }
+    .btn-do-redeem:disabled { opacity:.35; cursor:not-allowed; }
+
+
+    .gen-spinner { text-align:center; padding:28px; color:#86868B; font-size:13px; font-weight:500; }
+    .gen-empty   { text-align:center; padding:28px; color:#86868B; font-size:13px; }
+
+    /* QR Export modal */
+
+    .hidden { display:none!important; }
+    hr { border:none; border-top:1px solid rgba(0,0,0,0.07); margin:16px 0; }
+
+    /* Notification pill */
+    #notification {
+      position:fixed; top:24px; left:50%; transform:translateX(-50%) translateY(-40px);
+      background:rgba(255,255,255,0.88); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+      border:1px solid rgba(255,255,255,1); color:#1D1D1F;
+      padding:14px 24px; border-radius:30px; font-weight:600; font-size:14px;
+      box-shadow:0 12px 30px rgba(0,0,0,0.1); opacity:0; pointer-events:none;
+      transition:all .4s cubic-bezier(0.25,0.8,0.25,1); z-index:2000;
+    }
+    #notification.show { transform:translateX(-50%) translateY(0); opacity:1; }
+  </style>
+</head>
+<body>
+
+<div class="ambient-orb"></div>
+<div id="notification">✅ &nbsp;Saved successfully</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     LOGIN SCREEN
+══════════════════════════════════════════════════════════════ -->
+<div id="loginScreen" class="screen plain-card active" style="margin-top:60px;">
+  <div class="lova-title" style="margin-bottom:4px;">Lova</div>
+  <div class="lova-sub">Staff Access — enter your 6-digit passcode</div>
+  <input type="tel" id="passcode" class="pin-input" maxlength="6" placeholder="••••••" onkeydown="if(event.key==='Enter') login()">
+  <button onclick="login()" class="btn-primary">Login</button>
+  <div id="loginStatus" class="text-center mt-3" style="font-weight:700;color:#c92a2a;font-size:14px;min-height:22px;"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     MAIN DASHBOARD
+══════════════════════════════════════════════════════════════ -->
+<div id="dash" class="screen full-page">
+  <div class="dash-header">
+    <div>
+      <div class="dash-name" id="userDisplay"></div>
+      <div class="dash-branch" id="branchDisplay"></div>
+    </div>
+    <div class="dash-actions">
+      <button onclick="logout()" class="btn-small">Logout</button>
+      <a class="dash-link" onclick="openOrderPortal()">Material Orders &rsaquo;</a>
+      <a class="dash-link" onclick="openGenerator()">Voucher Generator &rsaquo;</a>
+    </div>
+  </div>
+
+  <div class="page-wrap" style="padding-top:16px;">
+    <div class="glass-card" style="padding:18px 16px;">
+      <div class="mode-tabs">
+        <button class="mode-tab active" id="tabVoucher" onclick="switchMode('voucher')">Voucher</button>
+        <button class="mode-tab" id="tabPromo" onclick="switchMode('promo')">Promo Record</button>
+      </div>
+      <div class="session-badge">
+        <div>
+          <div class="label">THIS SESSION</div>
+          <div class="count" id="sessionCount">0</div>
+          <div class="label">total records</div>
+        </div>
+        <div style="font-size:28px;" id="sessionIcon">🎫</div>
+      </div>
+
+      <!-- Voucher Dashboard -->
+      <div id="voucherDash">
+        <div class="dash-block gold"  onclick="openScanner()"><div class="dash-icon">📷</div>SCAN VOUCHER</div>
+        <div class="dash-block dark"  onclick="openManual()"><div class="dash-icon">⌨️</div>ENTER CODE MANUALLY</div>
+        <div class="dash-block light" onclick="showSummary()"><div class="dash-icon">📊</div>VIEW SESSION SUMMARY</div>
+      </div>
+
+      <!-- Promo Record Dashboard -->
+      <div id="promoDash" class="hidden">
+        <div id="branchWarning" class="branch-warn hidden"><span style="margin-right:6px;">⚠️</span><span id="warningText"></span></div>
+
+        <label class="section-lbl">Location</label>
+        <select class="glass-input glass-select" id="locationSelect" onchange="handleLocationChange()">
+          <option value="" disabled selected>Select Location...</option>
+          <option value="HOLY BELLY|Main Branch">HOLY BELLY</option>
+          <option disabled>──────────</option>
+          <option value="BIANCA|ICONSIAM">Bianca – ICONSIAM</option>
+          <option value="BIANCA|Siam Paragon">Bianca – Siam Paragon</option>
+          <option value="BIANCA|Emsphere">Bianca – Emsphere</option>
+          <option value="BIANCA|One Bangkok">Bianca – One Bangkok</option>
+          <option value="BIANCA|Terminal 21">Bianca – Terminal 21</option>
+        </select>
+
+        <label class="section-lbl">Category</label>
+        <select class="glass-input glass-select" id="category" disabled onchange="loadPromos()"><option value="">Waiting for location...</option></select>
+
+        <label class="section-lbl">Promotion</label>
+        <select class="glass-input glass-select" id="promo" disabled onchange="handlePromoChange()"><option value="">Waiting for category...</option></select>
+
+        <div style="text-align:center;margin-top:-6px;margin-bottom:10px;">
+          <a onclick="openPromoDetails()" id="btnViewPromoDetails" class="optional-link hidden">View Promotion Details</a>
+        </div>
+        <div style="text-align:center;margin-bottom:12px;">
+          <a onclick="toggleInvoice()" id="toggleInvBtn" class="optional-link">+ Add Receipt No. (Optional)</a>
+          <input type="text" class="glass-input hidden" id="invoice" placeholder="e.g. INV-1023" style="margin-top:8px;">
+        </div>
+        <div class="keep-row hidden" id="keepReceiptDiv">
+          <input type="checkbox" id="keepReceiptCb">
+          <label for="keepReceiptCb" style="cursor:pointer;">Keep Receipt No. for next entry</label>
+        </div>
+
+        <button class="btn-primary" onclick="submitPromo()" id="btnSubmit">Record Redemption</button>
+        <div id="promoLoader" class="text-center mt-3 hidden" style="color:#92610a;font-weight:700;font-size:14px;"><span class="spinner-border spinner-border-sm me-1"></span> Saving...</div>
+        <div id="promoStatus" class="status-saved hidden">✅ Record Saved</div>
+
+        <div id="promoHistorySection" class="hidden">
+          <div class="history-header">Session history (<span id="promoHistoryCount">0</span>)</div>
+          <div id="promoHistoryList" style="max-height:200px;overflow-y:auto;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Leaderboard -->
+    <div id="globalLeaderboardContainer"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     ORDER PORTAL
+══════════════════════════════════════════════════════════════ -->
+<div id="orderPortalScreen" class="screen full-page">
+  <div class="dash-header">
+    <div style="font-size:20px;font-weight:800;color:#1D1D1F;">Material Orders</div>
+    <button onclick="showScreen('dash')" class="btn-small">← Back</button>
+  </div>
+  <div class="page-wrap" style="padding-top:16px;">
+    <div class="glass-card">
+      <div class="card-title">New Request</div>
+
+      <label class="section-lbl">Select Item</label>
+      <select class="glass-input glass-select" id="orderItemSelect"><option value="" disabled selected>Loading...</option></select>
+
+      <label class="section-lbl">Delivery Branch</label>
+      <select class="glass-input glass-select" id="orderBranchSelect">
+        <option value="" disabled selected>Select Branch...</option>
+        <option value="HOLY BELLY|Main Branch">HOLY BELLY</option>
+        <option value="BIANCA|ICONSIAM">Bianca – ICONSIAM</option>
+        <option value="BIANCA|Siam Paragon">Bianca – Siam Paragon</option>
+        <option value="BIANCA|Emsphere">Bianca – Emsphere</option>
+        <option value="BIANCA|One Bangkok">Bianca – One Bangkok</option>
+        <option value="BIANCA|Terminal 21">Bianca – Terminal 21</option>
+        <option value="HQ">Headquarters (HQ)</option>
+      </select>
+
+      <label class="section-lbl">Details & Quantity</label>
+      <textarea id="orderSpecs" class="glass-input" style="height:80px;" placeholder="Details..."></textarea>
+
+      <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:18px;">
+        <div>
+          <label class="section-lbl">Ideal Delivery Date</label>
+          <input type="date" id="orderDate" class="glass-input" style="margin-bottom:0;">
+        </div>
+        <div class="toggle-wrap">
+          <div class="toggle-slider" id="urgentSlider" onclick="toggleUrgent()">
+            <div class="toggle-knob" id="urgentKnob"></div>
+          </div>
+          <input type="checkbox" id="orderUrgent" style="display:none;">
+          <span class="toggle-label" id="urgentText">MARK URGENT</span>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="submitWebOrder()" id="btnSendOrder">Submit Request</button>
+      <div id="orderSuccessMsg" class="status-saved hidden" style="margin-top:12px;">✅ Order Sent!</div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:10px;">
+      <span class="section-lbl" style="margin:0;">MY ORDERS</span>
+      <span onclick="loadOrderHistory()" style="cursor:pointer;color:#EAB308;font-size:12px;font-weight:700;">Refresh</span>
+    </div>
+    <div id="orderHistoryList"><div class="gen-spinner">Loading...</div></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     GENERATOR SCREEN
+══════════════════════════════════════════════════════════════ -->
+<div id="generatorScreen" class="screen full-page">
+  <div class="dash-header">
+    <div style="font-size:20px;font-weight:800;color:#1D1D1F;">Voucher Generator</div>
+    <button onclick="showScreen('dash')" class="btn-small">← Back</button>
+  </div>
+  <div class="page-wrap" style="padding-top:16px;">
+    <div class="glass-card">
+
+      <div class="gen-tabs">
+        <button class="gen-tab active" id="gtab-database" onclick="switchGenTab('database')">Database</button>
+        <button class="gen-tab" id="gtab-batches"         onclick="switchGenTab('batches')">Batches</button>
+        <button class="gen-tab" id="gtab-scan"            onclick="switchGenTab('scan')">Scan</button>
+      </div>
+      <!-- DATABASE PANEL -->
+      <div id="gpanel-database" class="gen-panel active">
+        <div class="gen-stat-row">
+          <div class="gen-stat"><div class="gen-stat-num red" id="gs-total">–</div><div class="gen-stat-lbl">Total</div></div>
+          <div class="gen-stat"><div class="gen-stat-num green" id="gs-active">–</div><div class="gen-stat-lbl">Active</div></div>
+          <div class="gen-stat"><div class="gen-stat-num" id="gs-redeemed">–</div><div class="gen-stat-lbl">Redeemed</div></div>
+        </div>
+        <div class="gen-search-row">
+          <input type="text" id="gen-db-q" placeholder="Search code, promo, brand…" oninput="filterGenDB()">
+          <select id="gen-db-status" onchange="filterGenDB()">
+            <option value="">All</option>
+            <option>Active</option><option>Redeemed</option><option>Voided</option>
+          </select>
+        </div>
+        <div class="gen-table-wrap" id="gen-db-tbl"><div class="gen-spinner">Loading…</div></div>
+      </div>
+
+      <!-- BATCHES PANEL -->
+      <div id="gpanel-batches" class="gen-panel">
+        <div class="gen-table-wrap" id="gen-batch-tbl"><div class="gen-spinner">Loading…</div></div>
+      </div>
+
+      <!-- SCAN & REDEEM PANEL -->
+      <div id="gpanel-scan" class="gen-panel">
+        <div class="lookup-box">
+          <p>Enter voucher code to look up and redeem</p>
+          <div class="lookup-row">
+            <input type="text" id="gen-scan-input" placeholder="BIA-AB3-7KFN" onkeydown="if(event.key==='Enter') doGenLookup()">
+            <button class="btn-lookup" onclick="doGenLookup()">Look Up</button>
+          </div>
+        </div>
+        <div class="gen-lookup-result" id="gen-lookup-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCANNER
+══════════════════════════════════════════════════════════════ -->
+<div id="scannerScreen" class="screen plain-card">
+  <div class="lova-title" style="font-size:18px;margin-bottom:14px;text-align:left;">Point at Voucher</div>
+  <div id="videoContainer">
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="canvas"></canvas>
+    <div class="dim-overlay"></div>
+    <div class="corner corner-tl"></div><div class="corner corner-tr"></div>
+    <div class="corner corner-bl"></div><div class="corner corner-br"></div>
+  </div>
+  <div id="scanStatus">Scanning live...</div>
+  <button onclick="closeScanner()" class="btn-secondary">← Back to Menu</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     MANUAL CODE ENTRY
+══════════════════════════════════════════════════════════════ -->
+<div id="manualScreen" class="screen plain-card">
+  <div class="lova-title" style="font-size:20px;margin-bottom:4px;">Enter Code</div>
+  <div class="lova-sub">Type the full voucher code</div>
+  <input type="text" id="manualCode" class="code-input" placeholder="e.g. BIA-ABC-1234" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" onkeydown="if(event.key==='Enter') lookupManual()">
+  <div class="lookup-hint">Not case sensitive</div>
+  <button onclick="lookupManual()" class="btn-primary">Look Up Voucher</button>
+  <div id="manualStatus" class="text-center mt-3" style="font-weight:700;color:#c92a2a;font-size:14px;min-height:22px;"></div>
+  <button onclick="showScreen('dash')" class="btn-secondary">← Back to Menu</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PROMO DETAILS
+══════════════════════════════════════════════════════════════ -->
+<div id="promoDetailsScreen" class="screen plain-card">
+  <div style="font-size:18px;font-weight:800;color:#1D1D1F;margin-bottom:20px;">Promotion Details</div>
+  <div id="detailImageContainer" style="display:none;text-align:center;margin-bottom:18px;">
+    <img id="detailImage" src="" style="max-width:100%;border-radius:14px;border:1px solid rgba(0,0,0,.07);">
+  </div>
+  <label class="section-lbl">Target Location</label>
+  <input type="text" id="detailLocation" class="glass-input" readonly>
+  <label class="section-lbl">Category</label>
+  <input type="text" id="detailCategory" class="glass-input" readonly>
+  <div style="display:flex;gap:12px;">
+    <div style="flex:1;"><label class="section-lbl">Valid From</label><input type="text" id="detailValidFrom" class="glass-input" readonly></div>
+    <div style="flex:1;"><label class="section-lbl">Days Left</label><input type="text" id="detailDaysLeft" class="glass-input" style="font-weight:800;" readonly></div>
+  </div>
+  <div style="display:flex;gap:12px;">
+    <div style="flex:1;"><label class="section-lbl">Valid Until</label><input type="text" id="detailValidUntil" class="glass-input" readonly></div>
+    <div style="flex:1;"><label class="section-lbl">Status</label><input type="text" class="glass-input" style="color:#1a7a3a;font-weight:800;" value="Active" readonly></div>
+  </div>
+  <label class="section-lbl">Benefits & Details</label>
+  <textarea id="detailDescription" class="glass-input" style="height:130px;" readonly></textarea>
+  <a id="detailDocLink" href="#" target="_blank" class="btn-primary" style="display:none;text-decoration:none;text-align:center;margin-bottom:10px;">View Campaign Document</a>
+  <button onclick="showScreen('dash')" class="btn-secondary">← Back</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     OVERLAYS
+══════════════════════════════════════════════════════════════ -->
+<!-- Voucher Confirm -->
+<div id="popupOverlay" class="overlay">
+  <div id="popupCard" class="overlay-sheet">
+    <div class="popup-tag">Voucher Found</div>
+    <div class="popup-promo" id="popupPromo"></div>
+    <div class="popup-brand" id="popupBrand"></div>
+    <div class="popup-divider"></div>
+    <div class="popup-row"><span class="popup-label">Valid From</span><span class="popup-value" id="popupFrom"></span></div>
+    <div class="popup-row"><span class="popup-label">Valid Until</span><span class="popup-value" id="popupTo"></span></div>
+    <div class="popup-row"><span class="popup-label">Days Left</span><span id="popupDays"></span></div>
+    <div class="popup-row"><span class="popup-label">Status</span><span class="popup-value" style="color:#1a7a3a;">Active</span></div>
+    <div class="popup-divider"></div>
+    <div class="popup-code" id="popupCode"></div>
+    <button class="btn-redeem" onclick="confirmRedeem()">Redeem Voucher</button>
+    <button class="btn-cancel" onclick="cancelRedeem()">Cancel</button>
+  </div>
+</div>
+
+<!-- Error -->
+<div id="errorOverlay" class="overlay center">
+  <div id="errorCard" class="overlay-card">
+    <div class="error-icon">❌</div>
+    <div class="error-msg" id="errorMsg"></div>
+    <button class="btn-ok" onclick="closeError()">OK</button>
+  </div>
+</div>
+
+<!-- Success -->
+<div id="successOverlay" class="overlay center">
+  <div id="successCard" class="overlay-card">
+    <div class="success-icon">✅</div>
+    <div class="success-title">Redeemed!</div>
+    <div class="success-sub" id="successSub"></div>
+  </div>
+</div>
+
+<!-- Summary -->
+<div id="summaryOverlay" class="overlay">
+  <div id="summaryCard" class="overlay-sheet">
+    <div style="font-size:19px;font-weight:800;color:#1D1D1F;margin-bottom:2px;">Session Summary</div>
+    <div style="font-size:13px;color:#86868B;margin-bottom:16px;" id="summaryStaff"></div>
+    <div class="summary-total">
+      <div class="num" id="summaryTotal">0</div>
+      <div class="lbl">TOTAL RECORDS THIS SESSION</div>
+    </div>
+    <div id="summaryList"></div>
+    <button class="btn-cancel" onclick="closeSummary()" style="margin-top:16px;">Close</button>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════════════════════ -->
+<script>
+const GAS_URL = "https://script.google.com/macros/s/AKfycbzKbbSF3uVnDqjBNolLRxKVmTYX4mkyAIqwMhJplYJS4KrGq0Z52Y3TqY-ZJ0eE5iZX/exec";
+
+let currentUser = "", currentBranch = "", sessionId = "";
+let sessionLog = [], promoHistory = [], allPromos = [];
+let currentMode = "voucher";
+let videoStream = null, scanInterval = null, scanPaused = false;
+let pendingCode = null, pendingMethod = "scan";
+let genDbRows = [];
+
+// ── CORE ────────────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+async function callGAS(action, params) {
+  const url = GAS_URL + '?action=' + encodeURIComponent(action)
+    + '&payload=' + encodeURIComponent(JSON.stringify(params)) + '&t=' + Date.now();
+  const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const text = await res.text();
+  try { return JSON.parse(text); } catch(e) { throw new Error('Parse error'); }
+}
+
+function showNotif(msg) {
+  const n = document.getElementById('notification');
+  n.innerHTML = '✅ &nbsp;' + msg;
+  n.classList.add('show');
+  setTimeout(() => n.classList.remove('show'), 3000);
+}
+
+// ── LOGIN ────────────────────────────────────────────────────
+async function login() {
+  const code = document.getElementById('passcode').value;
+  document.getElementById('loginStatus').innerText = "Checking...";
+  try {
+    const res = await callGAS('verifyStaffLogin', { passcode: code });
+    if (res.success) {
+      currentUser = res.name; currentBranch = res.branch || "";
+      const now = new Date();
+      sessionId = currentUser.toUpperCase().replace(/\s/g,'-') + '-'
+        + now.getFullYear() + String(now.getMonth()+1).padStart(2,'0') + String(now.getDate()).padStart(2,'0');
+      sessionLog = []; promoHistory = [];
+      document.getElementById('userDisplay').innerText  = currentUser;
+      document.getElementById('branchDisplay').innerText = currentBranch;
+      document.getElementById('sessionCount').innerText = '0';
+      loadPromoData(); fetchGlobalScoreboard(); switchMode('voucher'); showScreen('dash');
+    } else {
+      document.getElementById('loginStatus').innerText = "Incorrect passcode";
+    }
+  } catch(e) { document.getElementById('loginStatus').innerText = "Connection error. Try again."; }
+}
+
+function logout() {
+  stopCamera(); currentUser = ""; currentBranch = ""; sessionId = "";
+  sessionLog = []; promoHistory = []; allPromos = [];
+  document.getElementById('passcode').value = "";
+  document.getElementById('loginStatus').innerText = "";
+  showScreen('loginScreen');
+}
+
+// ── DASHBOARD MODES ──────────────────────────────────────────
+function switchMode(mode) {
+  currentMode = mode;
+  document.getElementById('tabVoucher').classList.toggle('active', mode==='voucher');
+  document.getElementById('tabPromo').classList.toggle('active', mode==='promo');
+  document.getElementById('voucherDash').classList.toggle('hidden', mode!=='voucher');
+  document.getElementById('promoDash').classList.toggle('hidden', mode!=='promo');
+  document.getElementById('sessionIcon').innerText = mode==='voucher' ? '🎫' : '📋';
+}
+
+// ── PROMO DATA ────────────────────────────────────────────────
+async function loadPromoData() {
+  try { const r = await callGAS('getActivePromos', {}); allPromos = Array.isArray(r) ? r : (r.data||[]); }
+  catch(e) { console.error('loadPromoData', e); }
+}
+
+// ── LEADERBOARD ───────────────────────────────────────────────
+async function fetchGlobalScoreboard() {
+  const c = document.getElementById('globalLeaderboardContainer');
+  c.innerHTML = '<div class="gen-spinner" style="margin-top:10px;">Loading board…</div>';
+  try {
+    const r = await callGAS('getScoreboard', {});
+    if (r.success) renderGlobalScoreboard(r.data);
+  } catch(e) { c.innerHTML = '<div class="gen-empty" style="margin-top:10px;">Could not load leaderboard.</div>'; }
+}
+
+function renderGlobalScoreboard(data) {
+  const c = document.getElementById('globalLeaderboardContainer');
+  const brands = ["BIANCA", "HOLY BELLY"];
+  let html = '<div class="lb-header">Redemption Board</div>';
+  html += brands.map(brand => {
+    const bd = data[brand] || { total: 0, branches: {} };
+    const sorted = Object.entries(bd.branches).sort((a,b) => b[1]-a[1]);
+    const rows = sorted.map(([ name, cnt ], i) =>
+      `<div class="lb-branch-row"><span class="lb-branch-name">${i===0&&cnt>0?'🏆 ':''} ${name.replace(/BIANCA[\s\|\-]+/i,'').replace(/HOLY\s*BELLY[\s\|\-]+/i,'').toUpperCase()||name.toUpperCase()}</span><span class="lb-branch-score">${cnt}</span></div>`
+    ).join('') || '<div style="font-size:11px;color:#9ca3af;text-align:center;padding:8px">No records yet</div>';
+    return `<div class="lb-card" onclick="this.classList.toggle('expanded')">
+      <div class="lb-card-hd"><span class="lb-brand-name">${brand}</span><span class="lb-brand-total">${bd.total}</span></div>
+      <div class="lb-card-body">${rows}</div>
+    </div>`;
+  }).join('');
+  html += `<button class="btn-refresh" onclick="fetchGlobalScoreboard()">Refresh Board</button>`;
+  c.innerHTML = html;
+}
+
+// ── SCANNER ───────────────────────────────────────────────────
+function openScanner()  { showScreen('scannerScreen'); document.getElementById('scanStatus').innerText="Starting camera..."; scanPaused=false; startCamera(); }
+function closeScanner() { stopCamera(); showScreen('dash'); }
+function startCamera() {
+  stopCamera();
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal:"environment" }, width:{ideal:1920}, height:{ideal:1080} } })
+    .then(stream => {
+      videoStream = stream; const v = document.getElementById('video');
+      v.srcObject = stream; v.play();
+      v.onloadedmetadata = () => { document.getElementById('scanStatus').innerText="Scanning live..."; startScanning(); };
+    }).catch(() => { document.getElementById('scanStatus').innerHTML = `⚠️ Camera blocked. <button onclick="startCamera()" class="btn-primary" style="font-size:14px;padding:10px;margin-top:10px;">Try Again</button>`; });
+}
+function startScanning() {
+  const v = document.getElementById('video'), can = document.getElementById('canvas'), ctx = can.getContext('2d');
+  scanInterval = setInterval(() => {
+    if (scanPaused || v.readyState !== v.HAVE_ENOUGH_DATA) return;
+    can.width = v.videoWidth; can.height = v.videoHeight;
+    ctx.drawImage(v, 0, 0, can.width, can.height);
+    let img = ctx.getImageData(0, 0, can.width, can.height);
+    let code = jsQR(img.data, img.width, img.height, { inversionAttempts:"attemptBoth" });
+    if (!code) {
+      const cw=Math.floor(can.width*.7), ch=Math.floor(can.height*.6);
+      img = ctx.getImageData(Math.floor((can.width-cw)/2), Math.floor((can.height-ch)/2), cw, ch);
+      code = jsQR(img.data, img.width, img.height, { inversionAttempts:"attemptBoth" });
+    }
+    if (code) { scanPaused=true; pendingMethod="scan"; onLookup(code.data); }
+  }, 150);
+}
+function stopCamera() {
+  if (scanInterval) { clearInterval(scanInterval); scanInterval=null; }
+  if (videoStream)  { videoStream.getTracks().forEach(t=>t.stop()); videoStream=null; }
+  const v = document.getElementById('video'); if (v) v.srcObject=null;
+}
+
+// ── MANUAL ENTRY ──────────────────────────────────────────────
+function openManual() { document.getElementById('manualCode').value=""; document.getElementById('manualStatus').innerText=""; showScreen('manualScreen'); setTimeout(()=>document.getElementById('manualCode').focus(), 300); }
+async function lookupManual() {
+  const raw = document.getElementById('manualCode').value.trim();
+  if (!raw) { document.getElementById('manualStatus').innerText="Please enter a code."; return; }
+  document.getElementById('manualStatus').innerText = "Looking up...";
+  pendingMethod = "manual"; await onLookup(raw);
+}
+
+async function onLookup(code) {
+  scanPaused = true; document.getElementById('scanStatus').innerText='Checking...';
+  try {
+    const r = await callGAS('lookupVoucher', { scannedCode: code });
+    if (r.success) { pendingCode=code; document.getElementById('manualStatus').innerText=""; showConfirmPopup(r); }
+    else {
+      if (pendingMethod==="manual") document.getElementById('manualStatus').innerText=r.message;
+      else showError(r.message); scanPaused=false;
+    }
+  } catch(e) {
+    const err='Error: '+e.message;
+    if (pendingMethod==="manual") document.getElementById('manualStatus').innerText=err;
+    else showError(err); scanPaused=false;
+  }
+}
+
+function showConfirmPopup(data) {
+  document.getElementById('popupPromo').innerText = data.promoName;
+  document.getElementById('popupBrand').innerText = data.brand;
+  document.getElementById('popupFrom').innerText  = data.validFrom;
+  document.getElementById('popupTo').innerText    = data.validTo;
+  document.getElementById('popupCode').innerText  = data.code;
+  const de = document.getElementById('popupDays');
+  if (data.daysLeft !== null) {
+    const u = data.daysLeft <= 3;
+    de.innerHTML = `<span class="days-badge ${u?'urgent':''}">${data.daysLeft} day${data.daysLeft!==1?'s':''} left</span>`;
+  } else { de.innerHTML = '<span class="popup-value">No expiry</span>'; }
+  document.getElementById('popupOverlay').classList.add('show');
+}
+
+function cancelRedeem() {
+  document.getElementById('popupOverlay').classList.remove('show'); pendingCode=null;
+  if (pendingMethod==="scan") { scanPaused=false; document.getElementById('scanStatus').innerText="Scanning live..."; }
+}
+
+async function confirmRedeem() {
+  document.getElementById('popupOverlay').classList.remove('show');
+  try {
+    const r = await callGAS('redeemVoucher', { scannedCode:pendingCode, staffName:currentUser, sessionId, branch:currentBranch });
+    if (r.success) {
+      sessionLog.push({ type:'voucher', code:pendingCode, promoName:r.promoName, brand:r.brand, branch:currentBranch, method:pendingMethod });
+      updateSessionCount(); showSuccess(r.message);
+      if (pendingMethod==="manual") { document.getElementById('manualCode').value=""; document.getElementById('manualStatus').innerText=""; }
+      fetchGlobalScoreboard();
+    } else { showError(r.message); }
+  } catch(e) { showError("Connection error."); }
+  pendingCode = null;
+}
+
+// ── PROMO RECORD ──────────────────────────────────────────────
+function handleLocationChange() {
+  const raw = document.getElementById('locationSelect').value; if (!raw) return;
+  const st=raw.toLowerCase().replace(/[^a-z0-9]/g,""), sb=currentBranch.toLowerCase().replace(/[^a-z0-9]/g,"");
+  const w = document.getElementById('branchWarning');
+  if (sb.includes("hq")||sb.includes("head")||sb.includes("office")) { w.classList.add('hidden'); }
+  else if (!sb.includes(st)&&!st.includes(sb)) { document.getElementById('warningText').innerText=`Note: You are assigned to ${currentBranch}.`; w.classList.remove('hidden'); }
+  else { w.classList.add('hidden'); }
+  loadCategories();
+}
+
+function loadCategories() {
+  const raw = document.getElementById('locationSelect').value; if (!raw) return;
+  const [sB, sBr] = raw.split('|');
+  const cs = document.getElementById('category');
+  document.getElementById('promo').innerHTML='<option value="">Waiting for category...</option>';
+  document.getElementById('promo').disabled = true;
+  document.getElementById('btnViewPromoDetails').classList.add('hidden');
+  const f = allPromos.filter(d => {
+    const db=d.brand.toLowerCase().trim(), dbr=d.branch.toLowerCase().trim();
+    const nb=dbr.replace(/[^a-z0-9]/g,""), nt=(sBr||'').toLowerCase().replace(/[^a-z0-9]/g,"");
+    return db.includes(sB.toLowerCase().trim()) && (nb.includes(nt)||dbr==='main branch'||dbr.includes('all'));
+  });
+  if (!f.length) { alert("No active promotions for this location."); return; }
+  cs.innerHTML = '<option value="" disabled selected>Select Category...</option><option value="ALL">Show All</option><option disabled></option>';
+  [...new Set(f.map(i=>i.category))].filter(c=>c).forEach(c=>{const o=document.createElement('option');o.value=c;o.innerHTML=c;cs.appendChild(o);});
+  cs.disabled = false;
+}
+
+function loadPromos() {
+  const raw=document.getElementById('locationSelect').value; const [sB,sBr]=raw.split('|');
+  const sc=document.getElementById('category').value, ps=document.getElementById('promo');
+  const items=allPromos.filter(d=>{
+    const db=d.brand.toLowerCase().trim(), dbr=d.branch.toLowerCase().trim();
+    const nb=dbr.replace(/[^a-z0-9]/g,""), nt=(sBr||'').toLowerCase().replace(/[^a-z0-9]/g,"");
+    return db.includes(sB.toLowerCase().trim()) && (nb.includes(nt)||dbr==='main branch'||dbr.includes('all')) && (sc==="ALL"||d.category===sc);
+  });
+  ps.innerHTML='<option value="" disabled selected>Select Promotion...</option>';
+  items.forEach(p=>{const o=document.createElement('option');o.value=p.name;o.innerHTML=p.name;ps.appendChild(o);});
+  ps.disabled=false; document.getElementById('btnViewPromoDetails').classList.add('hidden');
+}
+
+function handlePromoChange() {
+  const el=document.getElementById('btnViewPromoDetails');
+  document.getElementById('promo').value ? el.classList.remove('hidden') : el.classList.add('hidden');
+}
+
+function openPromoDetails() {
+  const n=document.getElementById('promo').value; if (!n) return;
+  const d=allPromos.find(p=>p.name===n); if (!d) { alert("Detail not loaded."); return; }
+  document.getElementById('detailLocation').value  = d.branch||"";
+  document.getElementById('detailCategory').value  = d.category||"";
+  document.getElementById('detailValidFrom').value = d.validFrom||"-";
+  document.getElementById('detailValidUntil').value= d.validUntil||"-";
+  const dl=document.getElementById('detailDaysLeft');
+  dl.value=(d.daysLeft!==undefined&&d.daysLeft!==null)?d.daysLeft+" Days":"-";
+  dl.style.color=(d.daysLeft!=="N/A"&&d.daysLeft<=3)?"#c92a2a":"#1D1D1F";
+  document.getElementById('detailDescription').value=d.details||"";
+  const ic=document.getElementById('detailImageContainer'), ie=document.getElementById('detailImage');
+  if (d.imageLink&&d.imageLink.startsWith('http')) { ie.src=d.imageLink; ic.style.display='block'; }
+  else { ic.style.display='none'; ie.src=""; }
+  const dl2=document.getElementById('detailDocLink');
+  if (d.docLink&&d.docLink.startsWith('http')) { dl2.href=d.docLink; dl2.style.display='block'; }
+  else { dl2.style.display='none'; dl2.href="#"; }
+  showScreen('promoDetailsScreen');
+}
+
+function toggleInvoice() {
+  const el=document.getElementById('invoice'), btn=document.getElementById('toggleInvBtn'), kd=document.getElementById('keepReceiptDiv');
+  if (el.classList.contains('hidden')) { el.classList.remove('hidden'); kd.classList.remove('hidden'); el.focus(); btn.innerText="− Remove Receipt No."; }
+  else { el.classList.add('hidden'); kd.classList.add('hidden'); el.value=""; document.getElementById('keepReceiptCb').checked=false; btn.innerText="+ Add Receipt No. (Optional)"; }
+}
+
+async function submitPromo() {
+  document.getElementById('promoStatus').classList.add('hidden');
+  const raw=document.getElementById('locationSelect').value, cat=document.getElementById('category').value, promo=document.getElementById('promo').value;
+  let inv=document.getElementById('invoice').value, keep=document.getElementById('keepReceiptCb').checked;
+  if (!raw||!cat||!promo) { alert("Please complete Location, Category, and Promotion."); return; }
+  if (!inv||!inv.trim()) inv="-";
+  const [sB]=raw.split('|');
+  document.getElementById('btnSubmit').classList.add('hidden'); document.getElementById('promoLoader').classList.remove('hidden');
+  try {
+    const r=await callGAS('saveRedemption',{form:{branch:raw,category:cat,promo,invoice:inv,staffName:currentUser,assignedBranch:currentBranch}});
+    document.getElementById('btnSubmit').classList.remove('hidden'); document.getElementById('promoLoader').classList.add('hidden');
+    if (r.success) {
+      sessionLog.push({type:'promo',promoName:promo,brand:sB,branch:raw});
+      updateSessionCount();
+      promoHistory.unshift({time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),promo,receipt:inv==="-"?"":` ${inv}`});
+      renderPromoHistory(); showNotif('Record Saved');
+      document.getElementById('promoStatus').classList.remove('hidden'); setTimeout(()=>document.getElementById('promoStatus').classList.add('hidden'),3000);
+      document.getElementById('promo').value=""; document.getElementById('btnViewPromoDetails').classList.add('hidden');
+      if (!keep) { document.getElementById('invoice').value=""; document.getElementById('invoice').classList.add('hidden'); document.getElementById('keepReceiptDiv').classList.add('hidden'); document.getElementById('toggleInvBtn').innerText="+ Add Receipt No. (Optional)"; }
+      fetchGlobalScoreboard();
+    } else { showError(r.message||"Save failed."); }
+  } catch(e) { document.getElementById('btnSubmit').classList.remove('hidden'); document.getElementById('promoLoader').classList.add('hidden'); showError("Connection error."); }
+}
+
+function renderPromoHistory() {
+  const s=document.getElementById('promoHistorySection'), l=document.getElementById('promoHistoryList'), c=document.getElementById('promoHistoryCount');
+  if (!promoHistory.length) { s.classList.add('hidden'); return; }
+  s.classList.remove('hidden'); c.innerText=promoHistory.length;
+  l.innerHTML=promoHistory.map(i=>`<div class="history-item"><div style="display:flex;align-items:center;"><span class="history-time">${i.time}</span><span class="history-promo">${i.promo}</span></div><div class="history-receipt">${i.receipt}</div></div>`).join('');
+}
+
+// ── UTILS ─────────────────────────────────────────────────────
+function updateSessionCount() { document.getElementById('sessionCount').innerText=sessionLog.length; }
+function showError(msg)   { document.getElementById('errorMsg').innerText=msg; document.getElementById('errorOverlay').classList.add('show'); }
+function closeError()     { document.getElementById('errorOverlay').classList.remove('show'); if(pendingMethod==="scan"){scanPaused=false;document.getElementById('scanStatus').innerText="Scanning live...";} }
+function showSuccess(msg) { document.getElementById('successSub').innerText=msg; document.getElementById('successOverlay').classList.add('show'); setTimeout(()=>{document.getElementById('successOverlay').classList.remove('show');if(pendingMethod==="scan"){scanPaused=false;document.getElementById('scanStatus').innerText="Scanning live...";}},2200); }
+function showSummary() {
+  document.getElementById('summaryStaff').innerText=`Staff: ${currentUser}`;
+  document.getElementById('summaryTotal').innerText=sessionLog.length;
+  const l=document.getElementById('summaryList');
+  if (!sessionLog.length) { l.innerHTML='<div style="text-align:center;color:#9ca3af;padding:20px;font-size:14px;">No records yet.</div>'; }
+  else {
+    l.innerHTML=sessionLog.map(v=>{
+      const t=v.type==='voucher'?`<div style="font-size:14px;font-weight:700;">${v.promoName}</div><div style="font-size:11px;font-family:monospace;color:#9ca3af;">${v.code}</div>`:`<div style="font-size:14px;font-weight:700;">${v.promoName}</div>`;
+      return `<div class="summary-item"><div>${t}</div><span class="brand-tag">${v.brand}</span></div>`;
+    }).join('');
+  }
+  document.getElementById('summaryOverlay').classList.add('show');
+}
+function closeSummary() { document.getElementById('summaryOverlay').classList.remove('show'); }
+
+// ── ORDER PORTAL ───────────────────────────────────────────────
+function openOrderPortal() {
+  showScreen('orderPortalScreen'); loadOrderCatalog(); loadOrderHistory();
+  const bs=document.getElementById('orderBranchSelect');
+  const ub=currentBranch.toLowerCase().replace(/[^a-z0-9]/g,"");
+  for (let i=0;i<bs.options.length;i++) {
+    const ov=bs.options[i].value.toLowerCase().replace(/[^a-z0-9]/g,"");
+    if (ov.includes(ub)||ub.includes(ov)) { bs.selectedIndex=i; break; }
+  }
+}
+
+function toggleUrgent() {
+  const cb=document.getElementById('orderUrgent'), sl=document.getElementById('urgentSlider'), kn=document.getElementById('urgentKnob'), tx=document.getElementById('urgentText');
+  cb.checked = !cb.checked;
+  sl.style.background = cb.checked ? '#EAB308' : '#cbd5e1';
+  kn.style.transform  = cb.checked ? 'translateX(16px)' : 'translateX(0)';
+  tx.style.color      = cb.checked ? '#92610a' : '#94a3b8';
+}
+
+async function loadOrderCatalog() {
+  try {
+    const s=document.getElementById('orderItemSelect'); s.innerHTML='<option value="" disabled selected>Loading...</option>';
+    const r=await callGAS('getMaterialCatalog',{});
+    s.innerHTML='<option value="" disabled selected>Select an item...</option>'+(r.data||[]).map(i=>`<option value="${i}">${i}</option>`).join('');
+  } catch(e) { document.getElementById('orderItemSelect').innerHTML='<option disabled>Error loading</option>'; }
+}
+
+async function submitWebOrder() {
+  const item=document.getElementById('orderItemSelect').value, branch=document.getElementById('orderBranchSelect').value;
+  const specs=document.getElementById('orderSpecs').value, urgent=document.getElementById('orderUrgent').checked, date=document.getElementById('orderDate').value;
+  if (!item||!branch||!specs) { alert("Please complete Item, Branch, and Details."); return; }
+  const btn=document.getElementById('btnSendOrder'); btn.innerText="Sending..."; btn.disabled=true;
+  try {
+    const r=await callGAS('submitMaterialOrder',{item,details:specs,urgent,date,branch,staffName:currentUser});
+    if (r.success) {
+      document.getElementById('orderItemSelect').value=""; document.getElementById('orderSpecs').value="";
+      document.getElementById('orderUrgent').checked=false; document.getElementById('orderDate').value="";
+      document.getElementById('urgentSlider').style.background='#cbd5e1';
+      document.getElementById('urgentKnob').style.transform='translateX(0)';
+      document.getElementById('urgentText').style.color='#94a3b8';
+      const sm=document.getElementById('orderSuccessMsg'); sm.classList.remove('hidden'); setTimeout(()=>sm.classList.add('hidden'),4000);
+      loadOrderHistory();
+    } else { alert("Failed: "+r.message); }
+  } catch(e) { alert("Error submitting order."); }
+  btn.innerText="Submit Request"; btn.disabled=false;
+}
+
+async function loadOrderHistory() {
+  document.getElementById('orderHistoryList').innerHTML='<div class="gen-spinner">Loading orders...</div>';
+  try {
+    const r=await callGAS('getUserOrders',{staffName:currentUser});
+    if (r.success&&r.data.length) {
+      document.getElementById('orderHistoryList').innerHTML=r.data.map(o=>{
+        const sc=o.status==="Received"?"badge-pending":(o.status==="Closed"?"badge-closed":"badge-active");
+        return `<div class="order-history-card"><div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:12px;font-weight:700;color:#1D1D1F;">${o.date}</span><span class="status-badge ${sc}">${o.status}</span></div><div style="font-size:14px;font-weight:800;color:#92610a;">${o.item}</div><div style="font-size:12px;color:#6b7280;white-space:pre-wrap;">${o.details}</div><a href="${o.link}" target="_blank" style="font-size:11px;font-weight:800;color:#EAB308;text-decoration:none;margin-top:2px;">Track Timeline →</a></div>`;
+      }).join('');
+    } else { document.getElementById('orderHistoryList').innerHTML='<div class="gen-empty">No active orders.</div>'; }
+  } catch(e) { document.getElementById('orderHistoryList').innerHTML='<div class="gen-empty" style="color:#c92a2a;">Error loading orders.</div>'; }
+}
+
+// ── GENERATOR (Database + Batches + Scan) ──────────────────────
+function openGenerator() {
+  switchGenTab('database');
+  showScreen('generatorScreen');
+}
+
+function switchGenTab(name) {
+  document.querySelectorAll('.gen-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.gen-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('gtab-'+name).classList.add('active');
+  document.getElementById('gpanel-'+name).classList.add('active');
+  if (name==='database') loadGenDatabase();
+  if (name==='batches')  loadGenBatches();
+  if (name==='scan') { document.getElementById('gen-scan-input').value=''; document.getElementById('gen-lookup-result').className='gen-lookup-result'; }
+}
+
+
+
+
+
+
+// ── GENERATOR DATABASE ──────────────────────────────────────────
+async function loadGenDatabase() {
+  document.getElementById('gen-db-tbl').innerHTML='<div class="gen-spinner">Loading…</div>';
+  try {
+    const d=await callGAS('getVoucherDatabase',{});
+    if (d.success) {
+      genDbRows=d.data;
+      document.getElementById('gs-total').textContent=genDbRows.length;
+      document.getElementById('gs-active').textContent=genDbRows.filter(r=>r.status==='Active').length;
+      document.getElementById('gs-redeemed').textContent=genDbRows.filter(r=>r.status==='Redeemed').length;
+      renderGenDB(genDbRows);
+    }
+  } catch(e) { document.getElementById('gen-db-tbl').innerHTML='<div class="gen-empty">Failed to load.</div>'; }
+}
+
+function filterGenDB() {
+  const q=document.getElementById('gen-db-q').value.toLowerCase(), st=document.getElementById('gen-db-status').value;
+  renderGenDB(genDbRows.filter(r=>{
+    const m=!q||(r.code||'').toLowerCase().includes(q)||(r.brand||'').toLowerCase().includes(q)||(r.promoName||'').toLowerCase().includes(q)||(r.batchId||'').toLowerCase().includes(q);
+    return m&&(!st||r.status===st);
+  }));
+}
+
+function renderGenDB(rows) {
+  if (!rows.length) { document.getElementById('gen-db-tbl').innerHTML='<div class="gen-empty">No vouchers found.</div>'; return; }
+  const bc=s=>s==='Active'?'gb-active':s==='Redeemed'?'gb-redeemed':'gb-voided';
+  document.getElementById('gen-db-tbl').innerHTML=`<table class="gen-table"><thead><tr><th>Code</th><th>Brand</th><th>Promotion</th><th>Status</th><th>Valid To</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr>
+    <td style="font-family:monospace;font-size:12px;color:#92610a">${r.code}</td>
+    <td style="font-weight:700;font-size:12px">${r.brand}</td>
+    <td style="font-size:12px;max-width:150px;white-space:normal">${r.promoName}</td>
+    <td><span class="gbadge ${bc(r.status)}">${r.status}</span></td>
+    <td style="font-size:11px;color:#86868B;font-family:monospace">${r.validTo}</td>
+    <td>${r.status==='Active'?`<button class="btn-small danger" onclick="doVoidVoucher('${r.code}')">Void</button>`:''}</td>
+  </tr>`).join('')}</tbody></table>`;
+}
+
+async function doVoidVoucher(code) {
+  if (!confirm(`Void ${code}? Cannot be undone.`)) return;
+  try { const d=await callGAS('voidVoucher',{code}); if(d.success){showNotif('Voucher voided.');loadGenDatabase();}else alert('Error: '+d.message); }
+  catch(e) { alert('Connection error.'); }
+}
+
+async function loadGenBatches() {
+  document.getElementById('gen-batch-tbl').innerHTML='<div class="gen-spinner">Loading…</div>';
+  try {
+    const d=await callGAS('getBatchLog',{});
+    if (d.success&&d.data.length) {
+      document.getElementById('gen-batch-tbl').innerHTML=`<table class="gen-table">
+        <thead><tr><th>Date</th><th>Batch</th><th>Qty</th><th>Brand</th><th>Promotion</th><th>Valid To</th><th></th></tr></thead>
+        <tbody>${d.data.map(r=>`<tr>
+          <td style="font-size:11px;color:#86868B;white-space:nowrap;font-family:monospace">${r.date}</td>
+          <td style="font-size:10px;color:#9ca3af;font-family:monospace">${r.batchId}</td>
+          <td style="font-weight:800;color:#92610a;font-size:15px">${r.quantity}</td>
+          <td style="font-weight:700;font-size:12px">${r.brand}</td>
+          <td style="font-size:12px">${r.promoName}</td>
+          <td style="font-size:11px;color:#86868B;font-family:monospace">${r.validTo}</td>
+          <td>${r.driveLink?`<a href="${r.driveLink}" target="_blank" style="font-size:11px;color:#EAB308;font-weight:700;">Drive</a>`:''}</td>
+        </tr>`).join('')}</tbody></table>`;
+    } else { document.getElementById('gen-batch-tbl').innerHTML='<div class="gen-empty">No batches yet.</div>'; }
+  } catch(e) { document.getElementById('gen-batch-tbl').innerHTML='<div class="gen-empty">Failed to load.</div>'; }
+}
+
+// ── GENERATOR SCAN ──────────────────────────────────────────────
+async function doGenLookup() {
+  const raw=document.getElementById('gen-scan-input').value.trim().toUpperCase(); if (!raw) return;
+  const el=document.getElementById('gen-lookup-result');
+  el.className='gen-lookup-result show glr-valid';
+  el.innerHTML='<div class="gen-spinner">Looking up…</div>';
+  try {
+    const d=await callGAS('lookupVoucher',{scannedCode:raw});
+    if (d.success) {
+      el.className='gen-lookup-result show glr-valid';
+      el.innerHTML=`
+        <div class="glr-field"><small>Code</small><span style="font-family:monospace;color:#92610a">${d.code}</span></div>
+        <div class="glr-field"><small>Brand</small><span>${d.brand}</span></div>
+        <div class="glr-field"><small>Promotion</small><span>${d.promoName}</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="glr-field"><small>Valid From</small><span>${d.validFrom}</span></div>
+          <div class="glr-field"><small>Valid To</small><span>${d.validTo}</span></div>
+        </div>
+        ${d.daysLeft!==null?`<div class="glr-field"><small>Days Left</small><span style="color:${d.daysLeft<=3?'#c2410c':'#1a7a3a'};font-weight:800">${d.daysLeft} day${d.daysLeft!==1?'s':''}</span></div>`:''}
+        <button class="btn-do-redeem" id="gen-redeem-btn" onclick="doGenRedeem('${d.code}','${(d.promoName||'').replace(/'/g,"\\'")}')">Confirm Redemption</button>`;
+    } else {
+      el.className='gen-lookup-result show glr-invalid';
+      el.innerHTML=`<div style="font-size:15px;font-weight:700;color:#c92a2a">❌ ${d.message}</div>`;
+    }
+  } catch(e) { el.className='gen-lookup-result show glr-invalid'; el.innerHTML='⚠️ Network error. Try again.'; }
+}
+
+async function doGenRedeem(code, promoName) {
+  const btn=document.getElementById('gen-redeem-btn'); btn.disabled=true; btn.textContent='Processing…';
+  try {
+    const d=await callGAS('redeemVoucher',{scannedCode:code,branch:currentBranch||'HQ',staffName:currentUser||'Admin'});
+    const el=document.getElementById('gen-lookup-result');
+    if (d.success) {
+      el.innerHTML=`<div style="text-align:center;padding:16px 0"><div style="font-size:42px;margin-bottom:10px">✅</div><div style="font-size:17px;font-weight:800;color:#1a7a3a">REDEEMED</div><div style="font-size:13px;color:#86868B;margin-top:6px">${promoName}</div><div style="font-family:monospace;font-size:11px;color:#9ca3af;margin-top:4px">${code}</div></div>`;
+      document.getElementById('gen-scan-input').value='';
+    } else {
+      el.className='gen-lookup-result show glr-invalid';
+      el.innerHTML=`<div>❌ ${d.message}</div>`;
+    }
+  } catch(e) { document.getElementById('gen-lookup-result').innerHTML='⚠️ Network error.'; }
+}
+</script>
+</body>
+</html>
